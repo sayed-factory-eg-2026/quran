@@ -112,10 +112,14 @@ async function init() {
   el.dlAllStart = $('#dlAllStart');
   el.dlAllCancel = $('#dlAllCancel');
   el.installRow = $('#installRow');
+  el.installBtn = $('#installBtn');
+  el.installText = $('#installText');
 
   audio = el.audio;
   load();
   applyFont();
+
+  setupInstall();
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
@@ -142,6 +146,50 @@ async function init() {
   window.addEventListener('online', updateOffline);
   window.addEventListener('offline', updateOffline);
   setInterval(updateOffline, 5000);
+}
+
+let deferredPrompt = null;
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function showInstallHint() {
+  el.installText.textContent = 'لو مفيش زرار تثبيت: افتح اللينك في كروم (مش من جوه واتساب)، وبعدين من القائمة ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+  el.installBtn.hidden = true;
+  el.installRow.hidden = false;
+}
+
+function setupInstall() {
+  if (isStandalone()) {
+    el.installRow.hidden = true;
+    return;
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    el.installText.textContent = 'ثبّت التطبيق على شاشتك عشان تفتحه بضغطة من غير ما تدور على اللينك.';
+    el.installBtn.hidden = false;
+    el.installRow.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    el.installRow.hidden = true;
+    toast('تم تثبيت التطبيق على شاشتك');
+  });
+  el.installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) { showInstallHint(); return; }
+    try {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') el.installRow.hidden = true;
+    } catch (e) { /* ignore */ }
+    deferredPrompt = null;
+    el.installBtn.hidden = true;
+  });
+  setTimeout(() => {
+    if (!deferredPrompt && el.installRow.hidden && !isStandalone()) showInstallHint();
+  }, 4000);
 }
 
 function updateOffline() {
