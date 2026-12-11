@@ -1,7 +1,7 @@
 /* Service worker: offline app shell + cached sura audio */
 'use strict';
 
-const SHELL_CACHE = 'quran-shell-v3';
+const SHELL_CACHE = 'quran-shell-v4';
 const AUDIO_CACHE = 'quran-audio-v1';
 
 const SHELL_ASSETS = [
