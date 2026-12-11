@@ -1,7 +1,7 @@
 /* Service worker: offline app shell + cached sura audio */
 'use strict';
 
-const SHELL_CACHE = 'quran-shell-v7';
+const SHELL_CACHE = 'quran-shell-v8';
 const AUDIO_CACHE = 'quran-audio-v1';
 
 const SHELL_ASSETS = [
@@ -103,18 +103,21 @@ async function handleAudio(req) {
 }
 
 async function handleNavigation(req) {
+  // Network first, so a new build shows up on the very next open.
+  // The cached shell is only the offline fallback.
   const cache = await caches.open(SHELL_CACHE);
-  const cached = await cache.match('./index.html');
-  const network = fetch(req).then((res) => {
-    if (res && res.ok) cache.put('./index.html', res.clone()).catch(() => {});
-    return res;
-  }).catch(() => null);
-  if (cached) {
-    network.catch(() => {});
-    return cached;
+  try {
+    const res = await fetch(req, { cache: 'no-store' });
+    if (res && res.ok) {
+      cache.put('./index.html', res.clone()).catch(() => {});
+      return res;
+    }
+    throw new Error('bad status ' + (res && res.status));
+  } catch (e) {
+    const cached = await cache.match('./index.html');
+    if (cached) return cached;
+    return new Response('offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   }
-  const res = await network;
-  return res || new Response('offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
 }
 
 async function handleAsset(req) {

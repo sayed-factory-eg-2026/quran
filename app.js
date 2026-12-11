@@ -2,6 +2,7 @@
    Offline-first PWA: text bundled locally, audio cached per sura. */
 'use strict';
 
+const APP_VERSION = '8';
 const AUDIO_BASE = 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/';
 const AUDIO_CACHE = 'quran-audio-v1';
 const LS_KEY = 'quran.state.v1';
@@ -134,6 +135,8 @@ async function init() {
   }
 
   renderList();
+  const ver = $('#verNote');
+  if (ver) ver.textContent = 'الإصدار ' + APP_VERSION;
   bindEvents();
   updateOffline();
   markDownloaded();
@@ -155,8 +158,7 @@ function isStandalone() {
 }
 
 function showInstallHint() {
-  el.installText.textContent = 'لو مفيش زرار تثبيت: افتح اللينك في كروم (مش من جوه واتساب)، وبعدين من القائمة ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
-  el.installBtn.hidden = true;
+  el.installText.textContent = 'مفيش نافذة تثبيت جاهزة من المتصفح. افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين من القائمة ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
   el.installRow.hidden = false;
 }
 
@@ -165,6 +167,11 @@ function setupInstall() {
     el.installRow.hidden = true;
     return;
   }
+  // Always show the box, so there is something to tap even if Chrome withholds its prompt.
+  el.installRow.hidden = false;
+  el.installBtn.hidden = false;
+  el.installText.textContent = 'ثبّت التطبيق على شاشتك عشان تفتحه بضغطة من غير ما تدور على اللينك.';
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -183,13 +190,9 @@ function setupInstall() {
       deferredPrompt.prompt();
       const choice = await deferredPrompt.userChoice;
       if (choice && choice.outcome === 'accepted') el.installRow.hidden = true;
-    } catch (e) { /* ignore */ }
+    } catch (e) { showInstallHint(); }
     deferredPrompt = null;
-    el.installBtn.hidden = true;
   });
-  setTimeout(() => {
-    if (!deferredPrompt && el.installRow.hidden && !isStandalone()) showInstallHint();
-  }, 4000);
 }
 
 function updateOffline() {
