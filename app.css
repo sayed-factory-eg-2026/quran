@@ -133,7 +133,7 @@ main{padding:12px 12px 24px;max-width:720px;margin:0 auto}
   color:var(--cream);cursor:pointer;font-family:inherit;
 }
 .dl-btn:active{background:rgba(217,180,91,.2)}
-.dl-btn[data-state="done"]{color:var(--gold);border-color:rgba(217,180,91,.5)}
+.dl-btn[data-state="done"]{color:var(--gold);border-color:rgba(217,180,91,.55);background:rgba(217,180,91,.10)}
 .dl-btn[data-state="busy"]{color:var(--gold-soft)}
 .dl-btn[data-state="error"]{color:#e88}
 

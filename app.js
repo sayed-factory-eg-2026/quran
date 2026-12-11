@@ -5,6 +5,8 @@
 const AUDIO_BASE = 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/';
 const AUDIO_CACHE = 'quran-audio-v1';
 const LS_KEY = 'quran.state.v1';
+const DL_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
 const $ = (s) => document.querySelector(s);
@@ -168,10 +170,7 @@ function renderList() {
           (s.bytes ? ' · ' + fmtSize(s.bytes) : '') + '</span>' +
       '</span>' +
       '<span class="acts">' +
-        '<span class="dl-badge" title="محمّلة على الجهاز">✓</span>' +
-        '<button class="dl-btn" data-n="' + s.n + '" aria-label="تحميل السورة">' +
-          '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-        '</button>' +
+        '<button class="dl-btn" data-n="' + s.n + '" aria-label="تحميل السورة">' + DL_ICON + '</button>' +
       '</span>';
     frag.appendChild(row);
     rowMap.set(s.n, row);
@@ -194,6 +193,8 @@ function setRowDownloaded(n, has) {
   if (btn && !btn.dataset.busy) {
     btn.dataset.state = has ? 'done' : '';
     btn.disabled = has;
+    btn.innerHTML = has ? CHECK_ICON : DL_ICON;
+    btn.setAttribute('aria-label', has ? 'السورة محمّلة على الجهاز' : 'تحميل السورة');
   }
 }
 
@@ -557,7 +558,11 @@ async function downloadSuraWithUi(n) {
   } catch (e) {
     clearSuraProgress(n);
     const row = rowMap.get(n);
-    if (row) row.querySelector('.dl-btn').dataset.state = 'error';
+    if (row) {
+      const b = row.querySelector('.dl-btn');
+      b.dataset.state = 'error';
+      b.innerHTML = DL_ICON;
+    }
     if (String(e.message) === 'cancelled') return;
     if (e && (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message)))) {
       toast('مساحة الموبايل مش كافية. امسح صور أو تطبيقات وارجع حمّل.', 5000);
@@ -623,8 +628,9 @@ async function startDownloadAll() {
 
   for (const s of todo) {
     if (downloadJob.cancelled) break;
-    el.dlAllText.textContent = 'بينزل سورة ' + s.name + ' — ' + doneCount + ' من ' + todo.length +
-      ' (' + fmtSize(doneBytes) + ' من ' + fmtSize(totalBytes) + ')';
+    el.dlAllText.textContent = 'بينزل سورة ' + s.name + ' — ' +
+      '\u2066' + (doneCount + 1) + ' / ' + todo.length + '\u2069' + ' · ' +
+      '\u2066' + fmtSize(doneBytes) + ' / ' + fmtSize(totalBytes) + '\u2069';
     try {
       await downloadSura(s.n);
       clearSuraProgress(s.n);
