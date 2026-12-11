@@ -246,6 +246,8 @@ function bindEvents() {
     if (now - lastSave > 3000) {
       lastSave = now;
       state.pos = audio.currentTime;
+      state.lastPlayed = state.sura;
+      state.lastPos = audio.currentTime;
       save();
     }
   });
@@ -264,6 +266,8 @@ function bindEvents() {
     el.playBtn.setAttribute('aria-label', 'تشغيل');
     el.pStatus.textContent = 'متوقف';
     state.pos = audio.currentTime;
+    state.lastPlayed = state.sura;
+    state.lastPos = audio.currentTime;
     save();
   });
   audio.addEventListener('ended', () => {
