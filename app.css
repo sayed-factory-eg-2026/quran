@@ -20,7 +20,7 @@
   --muted:#9fbcb0;
   --line:rgba(217,180,91,.22);
   --text-size:30px;
-  --player-h:0px;
+  --player-h:170px;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

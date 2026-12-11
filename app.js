@@ -21,6 +21,7 @@ let state = {
 };
 let downloadJob = { running: false, cancelled: false };
 let seekDragging = false;
+let statusLocked = false;
 let lastSave = 0;
 const rowMap = new Map();
 
@@ -41,6 +42,17 @@ function fmtSize(b) {
 }
 function toArabicDigits(v) {
   return String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+}
+function showNode(node, on) {
+  if (!node) return;
+  if (on) node.removeAttribute('hidden');
+  else node.setAttribute('hidden', '');
+}
+function ayaLabel(n) {
+  if (n === 1) return 'آية واحدة';
+  if (n === 2) return 'آيتين';
+  if (n >= 3 && n <= 10) return n + ' آيات';
+  return n + ' آية';
 }
 function toast(msg, ms) {
   const t = el.toast;
@@ -75,8 +87,6 @@ async function init() {
   el.listView = $('#listView');
   el.readView = $('#readView');
   el.suraList = $('#suraList');
-  el.suraTitle = $('#suraTitle');
-  el.suraMeta = $('#suraMeta');
   el.suraText = $('#suraText');
   el.player = $('#player');
   el.audio = $('#audio');
@@ -154,7 +164,7 @@ function renderList() {
       '<span class="num">' + s.n + '</span>' +
       '<span class="names">' +
         '<span class="ar">' + s.name + '</span>' +
-        '<span class="meta">' + (s.type === 'Meccan' ? 'مكية' : 'مدنية') + ' · ' + s.ayas + ' آية' +
+        '<span class="meta">' + (s.type === 'Meccan' ? 'مكية' : 'مدنية') + ' · ' + ayaLabel(s.ayas) +
           (s.bytes ? ' · ' + fmtSize(s.bytes) : '') + '</span>' +
       '</span>' +
       '<span class="acts">' +
@@ -252,8 +262,8 @@ function bindEvents() {
     }
   });
   audio.addEventListener('play', () => {
-    el.playIcon.hidden = true;
-    el.pauseIcon.hidden = false;
+    showNode(el.playIcon, false);
+    showNode(el.pauseIcon, true);
     el.playBtn.setAttribute('aria-label', 'إيقاف مؤقت');
     el.pStatus.textContent = 'بيشتغل';
     document.querySelectorAll('.sura-row.playing').forEach((r) => r.classList.remove('playing'));
@@ -261,10 +271,10 @@ function bindEvents() {
     if (row) row.classList.add('playing');
   });
   audio.addEventListener('pause', () => {
-    el.playIcon.hidden = false;
-    el.pauseIcon.hidden = true;
+    showNode(el.playIcon, true);
+    showNode(el.pauseIcon, false);
     el.playBtn.setAttribute('aria-label', 'تشغيل');
-    el.pStatus.textContent = 'متوقف';
+    if (!statusLocked) el.pStatus.textContent = 'متوقف';
     state.pos = audio.currentTime;
     state.lastPlayed = state.sura;
     state.lastPos = audio.currentTime;
@@ -341,15 +351,13 @@ async function openSura(n, autoplay) {
   el.readView.hidden = false;
   el.backBtn.hidden = false;
   el.headTitle.textContent = s.name;
-  el.headSub.textContent = 'سورة ' + s.n + ' · ' + s.ayas + ' آية';
+  el.headSub.textContent = 'سورة ' + s.n + ' · ' + ayaLabel(s.ayas);
   renderReader(s);
   window.scrollTo({ top: 0 });
   await playSura(n, autoplay);
 }
 
 function renderReader(s) {
-  el.suraTitle.textContent = 'سورة ' + s.name;
-  el.suraMeta.textContent = (s.type === 'Meccan' ? 'مكية' : 'مدنية') + ' · ' + s.ayas + ' آية';
   let html = '';
   if (s.n !== 1 && s.n !== 9) {
     html += '<p class="bismillah">' + BISMILLAH + '</p>';
@@ -373,15 +381,21 @@ async function playSura(n, autoplay) {
   const url = audioUrl(n);
   const cached = await cacheHas(url);
   if (!navigator.onLine && !cached) {
-    toast('سورة ' + s.name + ' مش محمّلة على الجهاز، ومفيش نت دلوقتي. حمّلها وأنت متصل.');
-    el.pTitle.textContent = 'سورة ' + s.name;
-    el.pStatus.textContent = 'مش محمّلة';
     el.player.hidden = false;
+    el.pTitle.textContent = 'سورة ' + s.name;
     audio.pause();
     audio.removeAttribute('src');
+    delete audio.dataset.src;
+    statusLocked = true;
+    el.pStatus.textContent = 'مش محمّلة';
+    el.seek.value = '0';
+    el.tCur.textContent = '0:00';
+    el.tDur.textContent = '0:00';
+    toast('سورة ' + s.name + ' مش محمّلة على الجهاز، ومفيش نت دلوقتي. حمّلها وأنت متصل.', 5000);
     return;
   }
 
+  statusLocked = false;
   el.player.hidden = false;
   el.pTitle.textContent = 'سورة ' + s.name;
   el.pStatus.textContent = cached ? 'من الجهاز' : 'من الإنترنت';
